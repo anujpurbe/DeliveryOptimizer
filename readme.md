@@ -2,159 +2,269 @@
 
 ## Project Overview
 
-A C++/Qt desktop application that models a delivery road network as a weighted graph and uses Dijkstra's algorithm to find the fastest route based on travel time.
+A **C++ / Qt desktop application** built as a Data Structures & Algorithms (DSA) project. It models a delivery road network as a **weighted graph** and uses **Dijkstra's Algorithm** with a **Min-Heap / Priority Queue** to find the **fastest route** from a warehouse to selected delivery points.
 
-## Project Statement
+> The optimization criterion is **minimum total travel time** — not physical distance.
 
-"A delivery service needs to compute the fastest route between a warehouse and multiple delivery points on a road network with varying travel times. Design a system that finds the optimal route efficiently."
+The application includes a step-by-step algorithm visualization, playback controls, a results dashboard, and a DSA learning section.
 
-## Core Concepts
+---
 
-- Graph (weighted, undirected)
-- Weighted adjacency list
-- Dijkstra's shortest-path algorithm
-- Min-Heap / Priority Queue
-- Path reconstruction
-- Algorithm visualization
+## Problem Statement
 
-## Optimization Criterion
+> A delivery service needs to compute the fastest route between a warehouse and multiple delivery points on a road network with varying travel times. Design a system that finds the optimal route efficiently.
 
-**Travel time is used as the edge weight, so Dijkstra minimizes total travel time.**
+---
 
-Dijkstra finds the route with the minimum total travel time from the warehouse to each delivery point. Physical distance is calculated separately and displayed as supporting information.
+## Objective
 
-## Distance vs Travel Time
+Find the fastest route from the warehouse to each selected delivery point by **minimizing total travel time**.
 
-- **Distance** = physical road length in kilometers
-- **Travel time** = estimated time to traverse that edge in minutes
-- Dijkstra optimizes **travel time**, not distance
-- Route distance is calculated separately after Dijkstra finds the optimal path
+The road network is represented as a weighted graph where every edge has a **non-negative travel-time weight**, which makes Dijkstra's Algorithm directly applicable.
+
+---
+
+## Core DSA Concepts
+
+| Concept | Role in This Project |
+|---|---|
+| Weighted Graph | Road network: nodes are locations, edges are road segments |
+| Adjacency List | `vector<vector<Edge>>` storage of the graph |
+| Dijkstra's Algorithm | Computes minimum travel time from the warehouse to all nodes |
+| Min-Heap / Priority Queue | `std::priority_queue` with `greater<>` — always picks the smallest known travel time |
+| Edge Relaxation | Updates a neighbor's best travel time when a shorter route is found |
+| Predecessor Array | Stores each node's best previous node |
+| Path Reconstruction | Traces the predecessor array back from a destination to build the route |
+
+---
+
+## How the System Works
+
+```text
+Road Network (simulated)
+      ↓
+Weighted Graph
+      ↓
+Adjacency List
+      ↓
+Travel Time as Edge Weight
+      ↓
+Dijkstra + Min-Heap
+      ↓
+Minimum Total Travel Time
+      ↓
+Fastest Route
+      ↓
+Display Route, Travel Time and Distance
+```
+
+Each road stores a distance and an assumed average speed. From these, an estimated travel time is computed and used as the edge weight. Dijkstra then propagates best-known travel times outward from the warehouse until every destination is finalized. Final displayed values are summed **per edge along the chosen route**:
+
+- **Total Travel Time** = sum of the travel times of all edges in the selected route
+- **Total Distance** = sum of the distances of those same edges
+
+The route itself is selected purely by travel time; distance is supporting information shown alongside it.
+
+---
 
 ## Travel-Time Model
 
-Travel times are simulated estimates based on road distance and varying assumed vehicle speeds/road conditions.
+Travel time is derived per edge from physical distance and an assumed average speed:
 
-**Formula:**
-```
+```text
 Travel Time (minutes) = (Distance (km) / Average Speed (km/h)) × 60
 ```
 
-Different roads use different assumed speeds based on road condition:
+**Example**
 
-| Road Condition | Speed Range |
-|----------------|-------------|
-| Main Road | 35 - 40 km/h |
-| Urban | 28 - 35 km/h |
-| Congested | 15 - 25 km/h |
-| Local | 20 - 30 km/h |
+```text
+Distance      = 3 km
+Average Speed = 30 km/h
+Travel Time   = (3 / 30) × 60 = 6 minutes
+```
 
-**This is a simulated academic road network and does not represent live traffic or real-time navigation data.**
+- **Distance** represents the physical road length.
+- **Average Speed** is an assumed value based on road condition.
+- **Travel Time** is the resulting estimate and becomes the edge weight.
+- Different roads carry different assumed speeds, so a shorter road can be slower than a longer one.
+
+These are simulated estimates — not live traffic data.
+
+---
+
+## Distance vs Travel Time
+
+| Value | Meaning | Used by Dijkstra? |
+|---|---|---|
+| Distance | Physical road length (km) | No |
+| Average Speed | Assumed speed for the road | No |
+| Travel Time | Estimated minutes to traverse the road | **Yes** |
+
+Dijkstra selects routes by **total travel time**. Physical distance is calculated separately afterward and displayed as supporting information.
+
+---
+
+## Network Data
+
+- **Warehouse:** Pallavaram Logistics Hub (source node)
+- **Delivery Points (8):** Mylapore, T Nagar, Nanganallur, Besant Nagar, Avadi, Red Hills, Sholinganallur, Thoraipakkam
+- **Junctions (13):** intermediate intersections such as Guindy, Vadapalani, Adyar, Perungudi, Koyambedu
+- **Road Segments:** 29 bidirectional edges (58 directed arcs)
+
+Every edge satisfies `travelTime = (distanceKm / speedKmph) × 60`.
+
+---
 
 ## Features
 
-- Warehouse selection/display
-- Multiple delivery point selection (8 delivery points)
-- Dijkstra fastest-route optimization
-- Min-Heap / Priority Queue implementation
-- Step-by-step Dijkstra visualization
-- Play / Pause / Step / Restart controls
-- Playback speed control (Slow / Normal / Fast)
-- Real-time algorithm state display (current node, checking node, travel times)
-- Progress bar during visualization
-- Route highlighting on graph
-- Travel time and distance results
-- DSA learning section with 9 educational sections
-- Data/simulation transparency disclosure
-- Automatic Results tab after visualization completes
+- Warehouse display and multiple delivery-point selection (8 locations)
+- Weighted road network with per-edge travel-time weights
+- Dijkstra shortest-path calculation using a Min-Heap priority queue
+- Step-by-step Dijkstra visualization (optional toggle)
+- Play / Pause / Step / Restart playback controls
+- Adjustable playback speed (Slow / Normal / Fast)
+- Live algorithm state panel (step, progress, current node, candidate times)
+- Route highlighting on the graph after optimization
+- Automatic navigation to the Results view on completion
+- Dynamic *Minimum Travel Times* table generated from the actual run
+- Travel-time and distance display for every route
+- DSA learning section explaining the concepts used
+
+No live traffic, GPS, real-time navigation, Google Maps, or external routing APIs are used.
+
+---
+
+## Dijkstra Algorithm
+
+As implemented in `RouteCalculator.cpp`:
+
+1. Start from the warehouse.
+2. Set the warehouse travel time to `0`.
+3. Set every other node's travel time to infinity (`1e18` sentinel).
+4. Push the source into the min-heap.
+5. Extract the node with the **smallest known travel time**.
+6. Skip stale heap entries whose recorded time exceeds the current best.
+7. For each neighboring road, compute the **candidate travel time**: `best[current] + edge.travelTimeMinutes`.
+8. If the candidate is smaller than the neighbor's best, **relax the edge**: update the best time and record the **predecessor**.
+9. Repeat until the heap is empty.
+10. Reconstruct any route by tracing `previous[]` from the destination back to the warehouse.
+
+### Min-Heap / Priority Queue
+
+A binary min-heap (`std::priority_queue<std::pair<double,int>, std::vector<...>, std::greater<...>>`) efficiently retrieves the unprocessed node with the smallest known travel time, which keeps Dijkstra fast on sparse graphs.
+
+---
+
+## Visualization
+
+When enabled, the application records the algorithm's internal states and plays them back step-by-step:
+
+```text
+DijkstraVisualizer
+      ↓
+DijkstraStep        (recorded algorithm states)
+      ↓
+VisualizationState
+      ↓
+DeliveryMapView     (Qt Graphics rendering)
+      ↓
+Rendered Frame
+```
+
+Recorded step types:
+
+| Step Type | Meaning |
+|---|---|
+| `INIT_SOURCE` | Warehouse initialized with time 0 |
+| `SELECT_MIN` | Node with smallest known travel time selected |
+| `EXAMINE_NEIGHBOR` | Neighbor road being inspected |
+| `RELAX_EDGE` | Shorter route found — best time updated |
+| `SKIP_STALE` | Outdated priority-queue entry ignored |
+| `MARK_VISITED` | Node finalized |
+| `DONE` | Algorithm complete |
+
+**Graph legend**
+
+| Color | Meaning |
+|---|---|
+| Blue | Current node |
+| Orange | Node being examined |
+| Gray | Visited / finalized node |
+| Red | Recently relaxed edge |
+| Green | Final optimal route |
+
+Edge labels on the graph show **travel time** (minutes), not physical distance.
+
+---
 
 ## Architecture
 
-```
+```text
 main.cpp
     ↓
-DeliveryPlannerWindow
-    │
-    ├── DeliveryData
-    │       └── Graph/network data (22 nodes, 29 edges)
-    │
-    ├── RouteCalculator
-    │       └── Dijkstra's algorithm (Min Heap / Priority Queue)
-    │
-    ├── DijkstraVisualizer
-    │       └── Records algorithm states for step-by-step playback
-    │
-    ├── Visualization
-    │       └── HTML generators for step info, results, explanations
-    │
-    └── DeliveryMapView
-            └── Renders graph and visualization frames
+DeliveryPlannerWindow          (main window, tabs, sidebar, playback logic)
+    ├── DeliveryData           → graph / road network definition
+    ├── RouteCalculator        → Dijkstra + min-heap + path reconstruction
+    ├── DijkstraVisualizer     → records algorithm states for playback
+    ├── Visualization          → HTML generation for results & step info
+    └── DeliveryMapView        → renders graph and visualization frames
+
+Theme.h                        → shared dark-theme color constants
 ```
 
-## How It Works
-
-```
-Road Network (Chennai simulation)
-    ↓
-Weighted Graph (adjacency list)
-    ↓
-Travel Time as Edge Weight
-    ↓
-Dijkstra's Algorithm (min-heap priority queue)
-    ↓
-Minimum Total Travel Time routes
-    ↓
-Path Reconstruction (predecessor array)
-    ↓
-Display Time + Distance for each delivery point
-```
+---
 
 ## Complexity
 
-| Metric | Value |
-|--------|-------|
+With `V` nodes and `E` edges, using an adjacency list and a binary min-heap:
+
+| Metric | Complexity |
+|---|---|
 | Time | O((V + E) log V) |
 | Space | O(V + E) |
 
-Where V = 22 nodes, E = 29 edges (58 directed).
+For this network: V = 22, E = 29 (58 directed arcs).
+
+---
+
+## Project Structure
+
+```text
+├── main.cpp                     Application entry point
+├── DeliveryOptimizer.pro        Qt project file (qmake)
+├── Theme.h                      Dark-theme color system
+├── DeliveryData.h / .cpp        Nodes, edges, simulated Chennai network
+├── RouteCalculator.h / .cpp     Dijkstra, path reconstruction, path sums
+├── DijkstraVisualizer.h / .cpp  Step recording for visualization
+├── Visualization.h / .cpp       HTML generators (results / step info)
+├── DeliveryMapView.h / .cpp     QGraphicsView graph rendering
+├── DeliveryPlannerWindow.h/.cpp Main window and UI orchestration
+└── README.md
+```
+
+---
 
 ## Build and Run
 
-### Prerequisites
-- Qt 6.x (tested with Qt 6.10.3)
-- MinGW 64-bit compiler (or compatible C++17 compiler)
-- qmake
+**Requirements:** Qt 6.x (Qt Widgets), C++17 compiler, qmake.
 
-### Build Steps
+### Qt Creator
 
-1. Open `DeliveryOptimizer.pro` in Qt Creator
-2. Select your kit (Qt 6 + MinGW 64-bit)
-3. Click Build (or press Ctrl+B)
-4. Click Run (or press Ctrl+R)
+1. Open `DeliveryOptimizer.pro` in Qt Creator.
+2. Select a Qt 6 kit.
+3. Build (Ctrl+B).
+4. Run (Ctrl+R).
 
-### Command Line Build
+### Command Line
+
 ```bash
 qmake DeliveryOptimizer.pro
 make
 ./DeliveryOptimizer
 ```
 
-## Project Structure
+---
 
-| File | Responsibility |
-|------|----------------|
-| `main.cpp` | Application entry point |
-| `DeliveryPlannerWindow.h/.cpp` | Main window, UI layout, user interaction |
-| `DeliveryData.h/.cpp` | Graph data, node/edge definitions, Chennai network |
-| `RouteCalculator.h/.cpp` | Dijkstra's algorithm implementation |
-| `DijkstraVisualizer.h/.cpp` | Step-by-step algorithm recording |
-| `Visualization.h/.cpp` | HTML generation for results and step info |
-| `DeliveryMapView.h/.cpp` | Graph rendering and visualization |
-| `DeliveryOptimizer.pro` | Qt project file |
+## Simulation Disclaimer
 
-## Graph Data
-
-- **Warehouse:** Pallavaram Logistics Hub
-- **Delivery Points:** 8 locations (Mylapore, Nanganallur, Avadi, T Nagar, Sholinganallur, Red Hills, Perungudi, Thoraipakkam)
-- **Junctions:** 13 intermediate locations
-- **Edges:** 29 bidirectional road segments with varying travel times
-- **Edge validation:** All edges verified — travelTime = (distanceKm / speedKmph) × 60
+This project uses a **simulated academic road network**. Travel times are estimated from road distances and assumed average speeds by road condition. The application does **not** use live traffic, GPS data, Google Maps, or external routing APIs. It is a DSA demonstration rather than a real-world navigation system.
