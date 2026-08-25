@@ -37,6 +37,14 @@ public:
 
     void clearAll();
 
+    // Clean-map mode hides per-edge travel-time labels (Results/Dijkstra mode
+    // shows them). Defaults to true.
+    void setEdgeLabelsVisible(bool visible);
+    bool edgeLabelsVisible() const { return showEdgeLabels_; }
+
+    // Delivery points drawn with an amber selection ring on the clean map.
+    void setSelectedNodes(const std::set<int> &ids);
+
 protected:
     void resizeEvent(QResizeEvent *event) override;
 
@@ -44,7 +52,9 @@ private:
     QColor nodeColor(NodeType type);
     void drawRoadsAndNodes(const std::vector<Node> &nodes,
                            const std::vector<std::vector<Edge>> &graph);
-    void drawLegend();
+
+    bool showEdgeLabels_ = true;
+    std::set<int> selectedIds_;
 };
 
 #endif // DELIVERYMAPVIEW_H

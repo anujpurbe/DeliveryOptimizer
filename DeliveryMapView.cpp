@@ -85,6 +85,16 @@ QColor DeliveryMapView::nodeColor(NodeType type)
     }
 }
 
+void DeliveryMapView::setEdgeLabelsVisible(bool visible)
+{
+    showEdgeLabels_ = visible;
+}
+
+void DeliveryMapView::setSelectedNodes(const std::set<int> &ids)
+{
+    selectedIds_ = ids;
+}
+
 void DeliveryMapView::clearAll()
 {
     scene()->clear();
@@ -108,8 +118,11 @@ void DeliveryMapView::drawRoadsAndNodes(const vector<Node> &nodes,
             scene()->addLine(x1, y1, x2, y2,
                              QPen(Theme::edgeNormal(), 2, Qt::SolidLine, Qt::RoundCap));
 
-            // Distance/time label near midpoint, nudged perpendicular to the
-            // road (alternating side) so stacked edges separate in practice.
+            // Travel-time label near midpoint (Dijkstra view only; the clean
+            // Optimize map stays label-free), nudged perpendicular to the road
+            // (alternating side) so stacked edges separate in practice.
+            if (!showEdgeLabels_)
+                continue;
             double mx = (x1 + x2) / 2.0;
             double my = (y1 + y2) / 2.0;
             double dx = x2 - x1, dy = y2 - y1;
@@ -121,7 +134,7 @@ void DeliveryMapView::drawRoadsAndNodes(const vector<Node> &nodes,
                 ox = (-dy / len) * off;
                 oy = (dx / len) * off - 7.0;
             }
-            addLabel(scene(), fmtEdge(edge.travelTimeMinutes) + "m",
+            addLabel(scene(), fmtEdge(edge.travelTimeMinutes) + " min",
                         mx + ox, my + oy, Theme::labelDistance(), 10, true);
         }
     }
@@ -140,6 +153,14 @@ void DeliveryMapView::drawRoadsAndNodes(const vector<Node> &nodes,
         }
         else if (node.type == NodeType::DeliveryPoint)
         {
+            // Selected destinations get an amber ring so the user can see
+            // exactly which stops will be optimized before running Dijkstra.
+            if (selectedIds_.count(node.id))
+            {
+                scene()->addEllipse(node.x - 12, node.y - 12, 24, 24,
+                                    QPen(QColor(0xFBBF24), 2, Qt::DashLine),
+                                    QBrush(Qt::transparent));
+            }
             scene()->addEllipse(node.x - 7, node.y - 7, 14, 14,
                                 QPen(color, 2), QBrush(color));
             addLabel(scene(), QString::fromStdString(node.name),
@@ -160,61 +181,7 @@ void DeliveryMapView::drawBaseGraph(const vector<Node> &nodes,
 {
     clearAll();
     drawRoadsAndNodes(nodes, graph);
-    drawLegend();
     fitInView(scene()->sceneRect(), Qt::KeepAspectRatio);
-}
-
-void DeliveryMapView::drawLegend()
-{
-    double lx = 12, ly = 548;
-    double lineH = 19;
-
-    // Translucent panel behind the whole legend block keeps it clearly
-    // separated from the graph without a heavy opaque box.
-    double panelW = 196, panelH = lineH * 6 + 14;
-    QPainterPath panel;
-    panel.addRoundedRect(lx - 8, ly - 8, panelW, panelH, 8, 8);
-    scene()->addPath(panel, QPen(QColor(0x334155), 1), QBrush(Theme::legendPanel()));
-
-    auto addLegendItem = [&](double y, const QString &label,
-                             QColor symColor, bool isLine)
-    {
-        if (isLine)
-        {
-            scene()->addLine(lx, y + 6, lx + 22, y + 6,
-                             QPen(symColor, 4, Qt::SolidLine, Qt::RoundCap));
-        }
-        else
-        {
-            scene()->addEllipse(lx + 3, y, 13, 13,
-                                QPen(symColor, 2), QBrush(symColor));
-        }
-        // Legend swatches use the exact colors drawn by the graph; label text
-        // is bright and high-contrast against the dark canvas.
-        auto *txt = new QGraphicsSimpleTextItem(label);
-        QFont f("Arial");
-        f.setPixelSize(12);
-        f.setBold(true);
-        txt->setFont(f);
-        txt->setBrush(QColor(0xF8FAFC));
-        txt->setPos(lx + 30, y);
-        scene()->addItem(txt);
-    };
-
-    addLegendItem(ly, "Current Node", Theme::nodeCurrent(), false);
-    addLegendItem(ly + lineH, "Checking Node", Theme::nodeChecking(), false);
-    addLegendItem(ly + lineH * 2, "Visited", Theme::nodeVisitedRing(), false);
-    addLegendItem(ly + lineH * 3, "Relaxed Edge", Theme::edgeRelaxed(), true);
-    addLegendItem(ly + lineH * 4, "Final Route", Theme::edgeFinal(), true);
-
-    auto *cap = new QGraphicsSimpleTextItem("Optimization: Minimum Travel Time");
-    QFont cf("Arial");
-    cf.setPixelSize(11);
-    cf.setBold(true);
-    cap->setFont(cf);
-    cap->setBrush(Theme::labelWarehouse());
-    cap->setPos(lx, ly + lineH * 5 + 6);
-    scene()->addItem(cap);
 }
 
 void DeliveryMapView::highlightPaths(const vector<vector<int>> &paths,
@@ -337,7 +304,7 @@ void DeliveryMapView::drawVisualizationFrame(const vector<Node> &nodes,
 
             double mx = (x1 + x2) / 2.0;
             double my = (y1 + y2) / 2.0;
-            addLabel(scene(), fmtEdge(edge.travelTimeMinutes) + "m",
+            addLabel(scene(), fmtEdge(edge.travelTimeMinutes) + " min",
                         mx, my - 20, Theme::labelDistance(), 10, true);
         }
     }
@@ -445,7 +412,7 @@ void DeliveryMapView::drawVisualizationFrame(const vector<Node> &nodes,
             }
             else
             {
-                timeText = fmtEdge(state.minTravelTimes[i]) + "m";
+                timeText = fmtEdge(state.minTravelTimes[i]) + " min";
                 timeColor = state.visitedNodes.count(i)
                                 ? QColor(0xF1F5F9)
                                 : QColor(0xFFFFFF);
@@ -454,7 +421,6 @@ void DeliveryMapView::drawVisualizationFrame(const vector<Node> &nodes,
         }
     }
 
-    drawLegend();
     fitInView(scene()->sceneRect(), Qt::KeepAspectRatio);
 }
 

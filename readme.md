@@ -118,19 +118,23 @@ Every edge satisfies `travelTime = (distanceKm / speedKmph) × 60`.
 ## Features
 
 - Warehouse display and multiple delivery-point selection (8 locations)
+- Two dedicated tabs: **Optimize** shows the clean road network; **Results** explains the algorithm
+- Selected delivery points highlighted with amber rings on the map
 - Weighted road network with per-edge travel-time weights
 - Dijkstra shortest-path calculation using a Min-Heap priority queue
-- Step-by-step Dijkstra visualization (optional toggle)
-- Play / Pause / Step / Restart playback controls
-- Adjustable playback speed (Slow / Normal / Fast)
-- Live algorithm state panel (step, progress, current node, candidate times)
-- Route highlighting on the graph after optimization
-- Automatic navigation to the Results view on completion
+- Step-by-step Dijkstra visualization (optional toggle) on a large dedicated graph in the Results tab
+- Results tab opens automatically when *Optimize Routes* is clicked
+- Play / Pause / Step / Restart playback controls under the graph
+- Adjustable playback speed (Slow / Normal / Fast) — changes timing only, never the algorithm
+- Live algorithm state panel (step, current node, checking, candidate time, status)
+- Graph legend placed as a strip below the graph (never covers nodes or labels)
+- Route highlighting on both maps after optimization
+- Final route results appear automatically below the visualization when Dijkstra completes
 - Dynamic *Minimum Travel Times* table generated from the actual run
 - Travel-time and distance display for every route
 - DSA learning section explaining the concepts used
 
-No live traffic, GPS, real-time navigation, Google Maps, or external routing APIs are used.
+All graph time labels use minutes (`4.2 min`), and the objective is always labeled *Minimum Travel Time*. No live traffic, GPS, real-time navigation, Google Maps, or external routing APIs are used.
 
 ---
 
@@ -156,6 +160,11 @@ A binary min-heap (`std::priority_queue<std::pair<double,int>, std::vector<...>,
 ---
 
 ## Visualization
+
+The UI separates two concerns into two tabs sharing the same underlying graph data:
+
+- **Optimize tab** — a clean road map: warehouse, junctions, delivery points (amber-ringed when selected), roads and names. No algorithm internals are drawn here. After an optimization it keeps showing the final routes on top of the clean network.
+- **Results tab** — opens automatically when *Optimize Routes* is clicked. It shows the Dijkstra teaching graph (temporary times, `INF`, visited states), playback controls, a legend strip below the graph, a live algorithm-step panel, and — once the animation completes — the final route results below.
 
 When enabled, the application records the algorithm's internal states and plays them back step-by-step:
 
@@ -183,7 +192,7 @@ Recorded step types:
 | `MARK_VISITED` | Node finalized |
 | `DONE` | Algorithm complete |
 
-**Graph legend**
+**Graph legend** (strip below the Results graph)
 
 | Color | Meaning |
 |---|---|
@@ -193,7 +202,7 @@ Recorded step types:
 | Red | Recently relaxed edge |
 | Green | Final optimal route |
 
-Edge labels on the graph show **travel time** (minutes), not physical distance.
+Edge labels on the Dijkstra graph show **travel time in minutes** (e.g. `4.2 min`), never physical distance; unreached nodes display `INF`.
 
 ---
 
@@ -207,7 +216,7 @@ DeliveryPlannerWindow          (main window, tabs, sidebar, playback logic)
     ├── RouteCalculator        → Dijkstra + min-heap + path reconstruction
     ├── DijkstraVisualizer     → records algorithm states for playback
     ├── Visualization          → HTML generation for results & step info
-    └── DeliveryMapView        → renders graph and visualization frames
+    └── DeliveryMapView ×2     → clean Optimize map + Results Dijkstra graph
 
 Theme.h                        → shared dark-theme color constants
 ```

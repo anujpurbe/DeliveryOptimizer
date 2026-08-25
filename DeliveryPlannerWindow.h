@@ -29,6 +29,7 @@ public:
 private slots:
     void optimizeRoutes();
     void onVisualizeToggled(bool checked);
+    void onSelectionToggled(bool checked);
     void onPlay();
     void onPause();
     void onNextStep();
@@ -40,6 +41,7 @@ private slots:
 private:
     void initializeNodes();
     void drawDeliveryMap();
+    void refreshOptimizeMap();
     QVector<int> selectedDeliveryPointIds();
     void displayVisualizationStep(int stepIndex);
     void showOptimizingState();
@@ -48,6 +50,7 @@ private:
     QString buildAlgorithmExplainer();
     QString buildDSAInsights();
     QString buildDataDisclosure();
+    QWidget *buildLegendWidget();
 
     // UI - Tabs
     QTabWidget *leftTabs;
@@ -58,16 +61,14 @@ private:
     QPushButton *optimizeBtn;
     QCheckBox *visualizeCheck;
 
-    // UI - Playback controls
-    QWidget *playbackGroup;
+    // UI - Playback controls (Results tab)
     QPushButton *playBtn;
     QPushButton *pauseBtn;
     QPushButton *nextBtn;
     QPushButton *restartBtn;
     QComboBox *speedCombo;
 
-    // UI - Algorithm State
-    QWidget *algoStateGroup;
+    // UI - Algorithm State (Results tab)
     QLabel *stepValueLabel;
     QProgressBar *vizProgressBar;
     QLabel *currentNodeLabel;
@@ -77,12 +78,14 @@ private:
     QLabel *statusLabel;
 
     // UI - Results tab
+    DeliveryMapView *vizView;      // Dijkstra animation graph
+    QWidget *legendBar;            // legend strip below the graph
     QTextEdit *routeDetails;
 
     // UI - Learn tab (single continuous document)
     QTextBrowser *learnContent;
 
-    // Map
+    // Map (Optimize tab: clean road network)
     DeliveryMapView *mapView;
 
     // Data

@@ -17,8 +17,10 @@
 #include <QProgressBar>
 #include <QTextBrowser>
 #include <QColor>
+#include <QFrame>
 #include <algorithm>
 #include <climits>
+#include <set>
 
 using namespace std;
 
@@ -93,6 +95,8 @@ DeliveryPlannerWindow::DeliveryPlannerWindow(QWidget *parent) : QMainWindow(pare
             auto *cb = new QCheckBox(QString::fromStdString(node.name));
             cb->setProperty("nodeId", node.id);
             cb->setStyleSheet("font-size: 12px;");
+            connect(cb, &QCheckBox::toggled,
+                    this, &DeliveryPlannerWindow::onSelectionToggled);
             deliveryGridLayout->addWidget(cb, row, col);
             deliveryCheckboxes.append(cb);
             col++;
@@ -120,15 +124,58 @@ DeliveryPlannerWindow::DeliveryPlannerWindow(QWidget *parent) : QMainWindow(pare
     configLayout->addWidget(optimizeBtn);
     configLayout->addWidget(visualizeCheck);
 
-    // ── PLAYBACK CONTROLS ──
-    playbackGroup = new QWidget;
-    auto *playbackOuter = new QGroupBox("PLAYBACK");
-    auto *playbackOuterLayout = new QVBoxLayout(playbackOuter);
-    playbackOuterLayout->setContentsMargins(6, 8, 6, 6);
-    playbackOuterLayout->setSpacing(6);
+    // Assemble left panel (configuration only — playback and algorithm state
+    // live in the Results tab, directly under the Dijkstra graph).
+    leftLayout->addWidget(configGroup);
+    leftLayout->addStretch();
 
-    auto *playbackBtns = new QHBoxLayout;
-    playbackBtns->setSpacing(5);
+    leftScroll->setWidget(leftPanel);
+
+    // ═══════════════════════════════════════════
+    // RIGHT PANEL: Map + Tabs
+    // ═══════════════════════════════════════════
+    auto *rightPanel = new QWidget;
+    auto *rightLayout = new QVBoxLayout(rightPanel);
+    rightLayout->setContentsMargins(0, 0, 0, 0);
+
+    mapView = new DeliveryMapView;
+    mapView->setEdgeLabelsVisible(false);   // clean road map: no weights, no INF
+
+    leftTabs = new QTabWidget;
+
+    auto *optimizeTab = new QWidget;
+    auto *optimizeTabLayout = new QVBoxLayout(optimizeTab);
+    optimizeTabLayout->setContentsMargins(0, 0, 0, 0);
+    optimizeTabLayout->addWidget(mapView);
+
+    // ── Results Tab: Dijkstra visualization on top, final results below ──
+    auto *resultsTab = new QWidget;
+    auto *resultsTabLayout = new QVBoxLayout(resultsTab);
+    resultsTabLayout->setContentsMargins(8, 6, 8, 6);
+    resultsTabLayout->setSpacing(6);
+
+    auto makeSectionLabel = [](const QString &text, const QString &color)
+    {
+        QLabel *l = new QLabel(text);
+        l->setStyleSheet(QString("font-size: 12px; font-weight: bold;"
+                                 " color: %1; letter-spacing: 1px;")
+                             .arg(color));
+        return l;
+    };
+
+    resultsTabLayout->addWidget(makeSectionLabel("DIJKSTRA VISUALIZATION", TS(BLUE)));
+
+    vizView = new DeliveryMapView;
+    vizView->setEdgeLabelsVisible(true);    // teaching graph: weights + INF shown
+    vizView->setMinimumHeight(400);
+    resultsTabLayout->addWidget(vizView, 1);
+
+    legendBar = buildLegendWidget();
+    resultsTabLayout->addWidget(legendBar);
+
+    // Playback controls row
+    auto *playbackRow = new QHBoxLayout;
+    playbackRow->setSpacing(6);
     playBtn = makeAccentButton("▶ Play", "#10B981");
     pauseBtn = makeAccentButton("⏸ Pause", "#F59E0B");
     nextBtn = makeAccentButton("⏭ Step", "#3B82F6");
@@ -136,41 +183,19 @@ DeliveryPlannerWindow::DeliveryPlannerWindow(QWidget *parent) : QMainWindow(pare
 
     playBtn->setEnabled(false);
     pauseBtn->setEnabled(false);
+    nextBtn->setEnabled(false);
+    restartBtn->setEnabled(false);
 
     connect(playBtn, &QPushButton::clicked, this, &DeliveryPlannerWindow::onPlay);
     connect(pauseBtn, &QPushButton::clicked, this, &DeliveryPlannerWindow::onPause);
     connect(nextBtn, &QPushButton::clicked, this, &DeliveryPlannerWindow::onNextStep);
     connect(restartBtn, &QPushButton::clicked, this, &DeliveryPlannerWindow::onRestart);
 
-    playbackBtns->addWidget(playBtn);
-    playbackBtns->addWidget(pauseBtn);
-    playbackBtns->addWidget(nextBtn);
-    playbackBtns->addWidget(restartBtn);
-
-    auto *playbackOpts = new QHBoxLayout;
     speedCombo = new QComboBox;
     speedCombo->addItems({"Slow", "Normal", "Fast"});
     speedCombo->setCurrentIndex(1);
     connect(speedCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &DeliveryPlannerWindow::onSpeedChanged);
-
-    playbackOpts->addWidget(new QLabel("Speed:"));
-    playbackOpts->addWidget(speedCombo);
-    playbackOpts->addStretch();
-
-    playbackOuterLayout->addLayout(playbackBtns);
-    playbackOuterLayout->addLayout(playbackOpts);
-
-    auto *playbackWrapper = new QVBoxLayout(playbackGroup);
-    playbackWrapper->setContentsMargins(0, 0, 0, 0);
-    playbackWrapper->addWidget(playbackOuter);
-
-    // ── ALGORITHM STATE ──
-    algoStateGroup = new QWidget;
-    auto *algoOuter = new QGroupBox("ALGORITHM STATE");
-    auto *algoOuterLayout = new QVBoxLayout(algoOuter);
-    algoOuterLayout->setContentsMargins(6, 8, 6, 6);
-    algoOuterLayout->setSpacing(5);
 
     stepValueLabel = new QLabel("Step: 0 / 0");
     stepValueLabel->setStyleSheet(
@@ -181,6 +206,27 @@ DeliveryPlannerWindow::DeliveryPlannerWindow(QWidget *parent) : QMainWindow(pare
     vizProgressBar->setValue(0);
     vizProgressBar->setTextVisible(false);
     vizProgressBar->setFixedHeight(10);
+    vizProgressBar->setFixedWidth(130);
+
+    playbackRow->addWidget(playBtn);
+    playbackRow->addWidget(pauseBtn);
+    playbackRow->addWidget(nextBtn);
+    playbackRow->addWidget(restartBtn);
+    playbackRow->addSpacing(8);
+    playbackRow->addWidget(new QLabel("Speed:"));
+    playbackRow->addWidget(speedCombo);
+    playbackRow->addStretch();
+    playbackRow->addWidget(stepValueLabel);
+    playbackRow->addSpacing(6);
+    playbackRow->addWidget(vizProgressBar);
+    resultsTabLayout->addLayout(playbackRow);
+
+    // Current algorithm step / explanation panel
+    auto *algoBox = new QGroupBox("CURRENT ALGORITHM STEP");
+    auto *algoGrid = new QGridLayout(algoBox);
+    algoGrid->setContentsMargins(8, 4, 8, 6);
+    algoGrid->setHorizontalSpacing(18);
+    algoGrid->setVerticalSpacing(4);
 
     currentNodeLabel = new QLabel("Current Node: —");
     currentNodeLabel->setStyleSheet(
@@ -198,52 +244,26 @@ DeliveryPlannerWindow::DeliveryPlannerWindow(QWidget *parent) : QMainWindow(pare
     candidateTimeLabel->setStyleSheet(
         QString("color: %1; font-size: 12px;").arg(TS(TEXT_SOFT)));
 
-    statusLabel = new QLabel("Status: —");
+    statusLabel = new QLabel("Status: Run an optimization to watch Dijkstra work.");
     statusLabel->setStyleSheet(
         QString("font-weight: bold; color: %1; font-size: 12px;").arg(TS(TEXT)));
     statusLabel->setWordWrap(true);
 
-    algoOuterLayout->addWidget(stepValueLabel);
-    algoOuterLayout->addWidget(vizProgressBar);
-    algoOuterLayout->addWidget(currentNodeLabel);
-    algoOuterLayout->addWidget(checkingNodeLabel);
-    algoOuterLayout->addWidget(bestTimeLabel);
-    algoOuterLayout->addWidget(candidateTimeLabel);
-    algoOuterLayout->addWidget(statusLabel);
+    algoGrid->addWidget(currentNodeLabel, 0, 0);
+    algoGrid->addWidget(checkingNodeLabel, 0, 1);
+    algoGrid->addWidget(bestTimeLabel, 0, 2);
+    algoGrid->addWidget(candidateTimeLabel, 0, 3);
+    algoGrid->addWidget(statusLabel, 1, 0, 1, 4);
+    algoGrid->setColumnStretch(3, 1);
 
-    auto *algoWrapper = new QVBoxLayout(algoStateGroup);
-    algoWrapper->setContentsMargins(0, 0, 0, 0);
-    algoWrapper->addWidget(algoOuter);
+    resultsTabLayout->addWidget(algoBox);
 
-    // Assemble left panel
-    leftLayout->addWidget(configGroup);
-    leftLayout->addWidget(playbackGroup);
-    leftLayout->addWidget(algoStateGroup);
-    leftLayout->addStretch();
-
-    leftScroll->setWidget(leftPanel);
-
-    // ═══════════════════════════════════════════
-    // RIGHT PANEL: Map + Tabs
-    // ═══════════════════════════════════════════
-    auto *rightPanel = new QWidget;
-    auto *rightLayout = new QVBoxLayout(rightPanel);
-    rightLayout->setContentsMargins(0, 0, 0, 0);
-
-    mapView = new DeliveryMapView;
-
-    leftTabs = new QTabWidget;
-
-    // ── Optimize Tab ──
-    auto *optimizeTab = new QWidget;
-    auto *optimizeTabLayout = new QVBoxLayout(optimizeTab);
-    optimizeTabLayout->setContentsMargins(0, 0, 0, 0);
-    optimizeTabLayout->addWidget(mapView);
-
-    // ── Results Tab ──
-    auto *resultsTab = new QWidget;
-    auto *resultsTabLayout = new QVBoxLayout(resultsTab);
-    resultsTabLayout->setContentsMargins(6, 6, 6, 6);
+    // Divider + results section header
+    auto *divider = new QFrame;
+    divider->setFrameShape(QFrame::HLine);
+    divider->setStyleSheet(QString("color: %1;").arg(TS(BORDER)));
+    resultsTabLayout->addWidget(divider);
+    resultsTabLayout->addWidget(makeSectionLabel("OPTIMAL DELIVERY ROUTES", TS(GREEN)));
 
     routeDetails = new QTextEdit;
     routeDetails->setReadOnly(true);
@@ -252,7 +272,7 @@ DeliveryPlannerWindow::DeliveryPlannerWindow(QWidget *parent) : QMainWindow(pare
                 " border-radius: 6px; padding: 6px; }")
             .arg(TS(BG_PANEL), TS(TEXT_SOFT), TS(BORDER)));
 
-    resultsTabLayout->addWidget(routeDetails);
+    resultsTabLayout->addWidget(routeDetails, 1);
 
     // ── Learn Tab ──
     auto *learnTab = new QWidget;
@@ -306,10 +326,6 @@ DeliveryPlannerWindow::DeliveryPlannerWindow(QWidget *parent) : QMainWindow(pare
     totalVizSteps = 0;
     isVisualizing = false;
 
-    // Hide playback and algo state initially
-    playbackGroup->setVisible(false);
-    algoStateGroup->setVisible(false);
-
     drawDeliveryMap();
 }
 
@@ -346,6 +362,70 @@ void DeliveryPlannerWindow::drawDeliveryMap()
     mapView->drawBaseGraph(nodes, graph);
 }
 
+// Re-render the clean Optimize map: selected destinations get amber rings and,
+// if an optimization has already run, the final routes stay highlighted.
+void DeliveryPlannerWindow::refreshOptimizeMap()
+{
+    std::set<int> ids;
+    for (auto *cb : deliveryCheckboxes)
+        if (cb->isChecked())
+            ids.insert(cb->property("nodeId").toInt());
+    mapView->setSelectedNodes(ids);
+
+    mapView->drawBaseGraph(nodes, graph);
+    if (!lastResults.empty())
+    {
+        vector<vector<int>> paths;
+        for (const auto &r : lastResults)
+            paths.push_back(r.path);
+        mapView->highlightPaths(paths, nodes);
+    }
+}
+
+void DeliveryPlannerWindow::onSelectionToggled(bool /*checked*/)
+{
+    refreshOptimizeMap();
+}
+
+// Legend strip below the Dijkstra graph — a real widget row, so it can never
+// cover nodes or labels the way an in-scene overlay could.
+QWidget *DeliveryPlannerWindow::buildLegendWidget()
+{
+    auto *bar = new QWidget;
+    auto *lay = new QHBoxLayout(bar);
+    lay->setContentsMargins(2, 0, 2, 0);
+    lay->setSpacing(6);
+
+    auto addEntry = [&](const QString &label, const QColor &color, bool isLine)
+    {
+        auto *sw = new QLabel;
+        sw->setFixedSize(isLine ? QSize(20, 5) : QSize(13, 13));
+        sw->setStyleSheet(QString("background-color: %1; border-radius: %2;")
+                              .arg(color.name())
+                              .arg(isLine ? "2px" : "6px"));
+        sw->setAlignment(Qt::AlignVCenter);
+        auto *tx = new QLabel(label);
+        tx->setStyleSheet(
+            QString("font-size: 11px; font-weight: bold; color: %1;").arg(TS(TEXT_SOFT)));
+        lay->addWidget(sw);
+        lay->addWidget(tx);
+    };
+
+    addEntry("Current Node", Theme::nodeCurrent(), false);
+    addEntry("Checking Node", Theme::nodeChecking(), false);
+    addEntry("Visited", Theme::nodeVisitedRing(), false);
+    addEntry("Relaxed Edge", Theme::edgeRelaxed(), true);
+    addEntry("Final Route", Theme::edgeFinal(), true);
+
+    lay->addStretch();
+    auto *cap = new QLabel("Objective: Minimum Travel Time · node/edge values in minutes");
+    cap->setStyleSheet(
+        QString("font-size: 11px; font-style: italic; color: %1;").arg(TS(TEXT_MUTED)));
+    lay->addWidget(cap);
+
+    return bar;
+}
+
 QVector<int> DeliveryPlannerWindow::selectedDeliveryPointIds()
 {
     QVector<int> ids;
@@ -368,16 +448,14 @@ void DeliveryPlannerWindow::showOptimizingState()
 {
     routeDetails->setHtml(QString(
         "<html><body style='font-family: Arial, sans-serif;'>"
-        "<div style='margin-top: 70px; text-align: center;'>"
-        "<div style='font-size: 18px; font-weight: bold; color: %1;'>Optimizing&hellip;</div>"
+        "<div style='margin-top: 60px; text-align: center;'>"
+        "<div style='font-size: 16px; font-weight: bold; color: %1;'>"
+        "Dijkstra is running&hellip;</div>"
         "<div style='margin-top: 8px; color: %2;'>"
-        "Calculating minimum travel times with Dijkstra's algorithm&hellip;</div>"
-        "<div style='margin-top: 18px; background-color: %3; border-radius: 4px;"
-        " height: 12px;'>"
-        "<div style='background-color: %4; height: 12px; width: 40%;"
-        " border-radius: 4px;'></div>"
-        "</div></div></body></html>")
-        .arg(TS(BLUE), TS(TEXT_MUTED), TS(BG_CODE), TS(BLUE_DEEP)));
+        "Watch the step-by-step exploration above. The optimal routes will "
+        "appear here automatically when the algorithm completes.</div>"
+        "</div></body></html>")
+        .arg(TS(BLUE), TS(TEXT_MUTED)));
 }
 
 void DeliveryPlannerWindow::optimizeRoutes()
@@ -393,6 +471,10 @@ void DeliveryPlannerWindow::optimizeRoutes()
 
     vizTimer->stop();
     isVisualizing = false;
+
+    // Jump to the Results tab right away: the Dijkstra animation plays there
+    // and the final routes appear below it automatically when it completes.
+    leftTabs->setCurrentIndex(1);
 
     int warehouseId = 0;
 
@@ -426,8 +508,8 @@ void DeliveryPlannerWindow::optimizeRoutes()
             lastResults.push_back({id, path, tt, dist});
         }
 
-        playbackGroup->setVisible(true);
-        algoStateGroup->setVisible(true);
+        nextBtn->setEnabled(true);
+        restartBtn->setEnabled(true);
         playBtn->setEnabled(false);
         pauseBtn->setEnabled(false);
         vizProgressBar->setRange(0, totalVizSteps);
@@ -455,8 +537,11 @@ void DeliveryPlannerWindow::optimizeRoutes()
             lastResults.push_back({id, path, tt, dist});
         }
 
-        playbackGroup->setVisible(false);
-        algoStateGroup->setVisible(false);
+        // No animation requested: jump straight to the final state.
+        playBtn->setEnabled(false);
+        pauseBtn->setEnabled(false);
+        nextBtn->setEnabled(false);
+        restartBtn->setEnabled(false);
         showFinalResults();
     }
 }
@@ -467,8 +552,10 @@ void DeliveryPlannerWindow::onVisualizeToggled(bool checked)
     {
         vizTimer->stop();
         isVisualizing = false;
-        playbackGroup->setVisible(false);
-        algoStateGroup->setVisible(false);
+        playBtn->setEnabled(false);
+        pauseBtn->setEnabled(false);
+        nextBtn->setEnabled(false);
+        restartBtn->setEnabled(false);
     }
 }
 
@@ -666,7 +753,7 @@ void DeliveryPlannerWindow::displayVisualizationStep(int stepIndex)
         break;
     }
 
-    mapView->drawVisualizationFrame(nodes, graph, vizState);
+    vizView->drawVisualizationFrame(nodes, graph, vizState);
 }
 
 void DeliveryPlannerWindow::showFinalResults()
@@ -679,20 +766,21 @@ void DeliveryPlannerWindow::showFinalResults()
             " font-weight: bold; color: %1;'>No reachable delivery points found.</div>"
             "</body></html>")
             .arg(TS(RED)));
-        leftTabs->setCurrentIndex(1);
         return;
     }
 
     routeDetails->setHtml(getDeliveryResultsHTML(lastResults, nodes, 0,
                                                  lastMinTravelTimes, lastSelectedIds));
 
-    drawDeliveryMap();
+    // Clean Optimize map keeps showing the network with final routes on top.
+    refreshOptimizeMap();
+
+    // Results graph final frame: same network, routes highlighted.
+    vizView->drawBaseGraph(nodes, graph);
     vector<vector<int>> paths;
     for (const auto &r : lastResults)
         paths.push_back(r.path);
-    mapView->highlightPaths(paths, nodes);
-
-    leftTabs->setCurrentIndex(1);
+    vizView->highlightPaths(paths, nodes);
 
     if (isVisualizing && !vizSteps.empty())
     {
