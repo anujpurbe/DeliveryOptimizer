@@ -258,12 +258,12 @@ void DeliveryMapView::highlightPaths(const vector<vector<int>> &paths,
 
 void DeliveryMapView::drawInMapLegend()
 {
-    double baseY = 560;
+    double baseY = 580;
     double baseX = 20;
 
     // Legend background
     QPainterPath bg;
-    bg.addRoundedRect(baseX - 5, baseY - 5, 580, 28, 4, 4);
+    bg.addRoundedRect(baseX - 5, baseY - 5, 600, 30, 4, 4);
     auto *bgItem = scene()->addPath(bg, QPen(Qt::NoPen), QBrush(Theme::legendPanel()));
     bgItem->setZValue(0.5);
 
@@ -271,24 +271,24 @@ void DeliveryMapView::drawInMapLegend()
     {
         if (isLine)
         {
-            scene()->addLine(x, baseY + 8, x + 18, baseY + 8,
-                             QPen(color, 3, Qt::SolidLine, Qt::RoundCap));
+            scene()->addLine(x, baseY + 9, x + 22, baseY + 9,
+                             QPen(color, 4, Qt::SolidLine, Qt::RoundCap));
         }
         else
         {
-            scene()->addEllipse(x, baseY + 2, 12, 12,
+            scene()->addEllipse(x, baseY + 1, 14, 14,
                                 QPen(color, 2), QBrush(color));
         }
         auto *t = new QGraphicsSimpleTextItem(label);
         QFont f("Arial");
-        f.setPixelSize(10);
+        f.setPixelSize(11);
         f.setBold(true);
         t->setFont(f);
-        t->setBrush(QColor(0xCBD5E1));
-        t->setPos(x + (isLine ? 22 : 16), baseY + 3);
+        t->setBrush(QColor(0xE2E8F0));
+        t->setPos(x + (isLine ? 26 : 18), baseY + 3);
         t->setZValue(1.0);
         scene()->addItem(t);
-        x += (isLine ? 90 : 85);
+        x += (isLine ? 96 : 90);
     };
 
     double x = baseX + 5;

@@ -812,20 +812,23 @@ void DeliveryPlannerWindow::refreshResultsPage()
                        .arg(TS(TEXT_SOFT));
 
     // Summary header (for test compatibility)
-    html += QString("<div style='margin-bottom: 8px; padding: 6px;"
+    html += QString("<div style='margin-bottom: 8px; padding: 8px;"
                     " background-color: %1; border-radius: 4px;'>"
+                    "<div style='margin-bottom: 4px;'>"
                     "<span style='font-weight: bold; color: %2;'>Minimum Travel Times</span>"
-                    " &mdash; "
-                    "<span style='color: %3;'>Fastest:</span> "
-                    "<b style='color: %4;'>%5</b> (%6 min) &nbsp;|&nbsp; "
+                    "</div>"
+                    "<div style='font-size: 12px;'>"
                     "<span style='color: %3;'>Routes:</span> "
-                    "<b style='color: %4;'>%7</b> &nbsp;|&nbsp; "
-                    "<span style='color: %3;'>Total:</span> "
-                    "<b style='color: %4;'>%8 min</b></div>")
+                    "<b style='color: %4;'>%5</b> &nbsp;&nbsp; "
+                    "<span style='color: %3;'>Total Time:</span> "
+                    "<b style='color: %4;'>%6 min</b> &nbsp;&nbsp; "
+                    "<span style='color: %3;'>Fastest:</span> "
+                    "<b style='color: %5;'>%7</b> (%8 min)"
+                    "</div></div>")
                 .arg(TS(BG_PANEL), TS(BLUE), TS(TEXT_MUTED), TS(TEXT),
-                     fastestName, QString::number(fastest, 'f', 1),
                      QString::number(lastResults.size()),
-                     QString::number(totalTime, 'f', 1));
+                     QString::number(totalTime, 'f', 1),
+                     fastestName, QString::number(fastest, 'f', 1));
 
     int start = currentPage * routesPerPage;
     int end = min(start + routesPerPage, (int)sortedResults.size());
@@ -1296,6 +1299,8 @@ QString DeliveryPlannerWindow::buildAlgorithmExplainer()
         "<li><b>averageSpeedKmph</b> — assumed speed based on road condition</li>"
         "<li><b>travelTimeMinutes</b> = (distanceKm / averageSpeedKmph) × 60</li>"
         "<li><b>roadCondition</b> — Main Road / Urban / Congested / Local</li>"
+        "<p><b>Speed ranges in this network:</b> Main Road 35–40, "
+        "Urban 28–32, Congested 15–22, Local 25–28 km/h</p>"
         "</ul>"
         "<p><b>Dijkstra uses travelTimeMinutes as the edge weight.</b></p>"
 
@@ -1382,11 +1387,11 @@ QString DeliveryPlannerWindow::buildDataDisclosure()
         "<tr><td style='%2'>Main Road</td>"
         "<td style='%3'>35 - 40 km/h</td></tr>"
         "<tr><td style='%4'>Urban</td>"
-        "<td style='%5'>28 - 35 km/h</td></tr>"
+        "<td style='%5'>28 - 32 km/h</td></tr>"
         "<tr><td style='%2'>Congested</td>"
-        "<td style='%3'>15 - 25 km/h</td></tr>"
+        "<td style='%3'>15 - 22 km/h</td></tr>"
         "<tr><td style='%4'>Local</td>"
-        "<td style='%5'>20 - 30 km/h</td></tr>"
+        "<td style='%5'>25 - 28 km/h</td></tr>"
         "</table>"
         "<p style='margin-top: 8px;'>Different road conditions produce different speeds, "
         "demonstrating why Dijkstra optimizing travel time yields different results "
