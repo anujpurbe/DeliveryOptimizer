@@ -46,12 +46,12 @@ inline constexpr const char *CARD_DISTANCE = "#8B5CF6"; // total distance
 
 // Graph item colors (kept in sync with the legend)
 inline QColor edgeNormal()              { return QColor(0x3E4F66); }
-inline QColor edgeRelaxed()             { return QColor(0xEF4444); }
-inline QColor edgeFinal()               { return QColor(0x10B981); }
-inline QColor nodeCurrent()             { return QColor(0x3B82F6); }
-inline QColor nodeChecking()            { return QColor(0xF59E0B); }
-inline QColor nodeVisitedRing()         { return QColor(0x94A3B8); }
-inline QColor nodeVisitedFill()         { return QColor(0x475569); }
+inline QColor edgeRelaxed()             { return QColor(0xF87171); }
+inline QColor edgeFinal()               { return QColor(0x34D399); }
+inline QColor nodeCurrent()             { return QColor(0x60A5FA); }
+inline QColor nodeChecking()            { return QColor(0xFBBF24); }
+inline QColor nodeVisitedRing()         { return QColor(0xCBD5E1); }
+inline QColor nodeVisitedFill()         { return QColor(0x64748B); }
 // Labels sit directly on the graph canvas: keep them bright and high-contrast.
 inline QColor labelDistance()           { return QColor(0xE2E8F0); } // edge "12.3m" values
 inline QColor labelJunction()           { return QColor(0xEDF2F7); } // near-white

@@ -811,24 +811,7 @@ void DeliveryPlannerWindow::refreshResultsPage()
                            " font-size: 12px; color: %1; line-height: 140%;'>")
                        .arg(TS(TEXT_SOFT));
 
-    // Summary header (for test compatibility)
-    html += QString("<div style='margin-bottom: 8px; padding: 8px;"
-                    " background-color: %1; border-radius: 4px;'>"
-                    "<div style='margin-bottom: 4px;'>"
-                    "<span style='font-weight: bold; color: %2;'>Minimum Travel Times</span>"
-                    "</div>"
-                    "<div style='font-size: 12px;'>"
-                    "<span style='color: %3;'>Routes:</span> "
-                    "<b style='color: %4;'>%5</b> &nbsp;&nbsp; "
-                    "<span style='color: %3;'>Total Time:</span> "
-                    "<b style='color: %4;'>%6 min</b> &nbsp;&nbsp; "
-                    "<span style='color: %3;'>Fastest:</span> "
-                    "<b style='color: %5;'>%7</b> (%8 min)"
-                    "</div></div>")
-                .arg(TS(BG_PANEL), TS(BLUE), TS(TEXT_MUTED), TS(TEXT),
-                     QString::number(lastResults.size()),
-                     QString::number(totalTime, 'f', 1),
-                     fastestName, QString::number(fastest, 'f', 1));
+
 
     int start = currentPage * routesPerPage;
     int end = min(start + routesPerPage, (int)sortedResults.size());
