@@ -42,8 +42,15 @@ public:
     void setEdgeLabelsVisible(bool visible);
     bool edgeLabelsVisible() const { return showEdgeLabels_; }
 
+    // Hide/show intermediate junction nodes and their labels.
+    void setShowIntermediateNodes(bool show);
+    bool showIntermediateNodes() const { return showIntermediateNodes_; }
+
     // Delivery points drawn with an amber selection ring on the clean map.
     void setSelectedNodes(const std::set<int> &ids);
+
+    // Apply ~92% scale padding to scene rect (Optimize map only).
+    void setApplyScalePadding(bool on);
 
 protected:
     void resizeEvent(QResizeEvent *event) override;
@@ -55,6 +62,8 @@ private:
     void drawInMapLegend();
 
     bool showEdgeLabels_ = true;
+    bool showIntermediateNodes_ = true;
+    bool applyScalePadding_ = false;
     std::set<int> selectedIds_;
 };
 

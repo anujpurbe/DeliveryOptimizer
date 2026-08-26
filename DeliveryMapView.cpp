@@ -90,6 +90,16 @@ void DeliveryMapView::setEdgeLabelsVisible(bool visible)
     showEdgeLabels_ = visible;
 }
 
+void DeliveryMapView::setShowIntermediateNodes(bool show)
+{
+    showIntermediateNodes_ = show;
+}
+
+void DeliveryMapView::setApplyScalePadding(bool on)
+{
+    applyScalePadding_ = on;
+}
+
 void DeliveryMapView::setSelectedNodes(const std::set<int> &ids)
 {
     selectedIds_ = ids;
@@ -142,6 +152,11 @@ void DeliveryMapView::drawRoadsAndNodes(const vector<Node> &nodes,
     // ── Nodes ──
     for (const auto &node : nodes)
     {
+        // Hide intermediate junction nodes and their labels when toggle is off.
+        // Warehouse and delivery points remain visible.
+        if (!showIntermediateNodes_ && node.type == NodeType::Junction)
+            continue;
+
         QColor color = nodeColor(node.type);
 
         if (node.type == NodeType::Warehouse)
@@ -182,7 +197,15 @@ void DeliveryMapView::drawBaseGraph(const vector<Node> &nodes,
     clearAll();
     drawRoadsAndNodes(nodes, graph);
     drawInMapLegend();
-    fitInView(scene()->sceneRect(), Qt::KeepAspectRatio);
+
+    QRectF sr = scene()->sceneRect();
+    if (applyScalePadding_ && !sr.isEmpty())
+    {
+        double padX = sr.width() * 0.044;
+        double padY = sr.height() * 0.044;
+        sr.adjust(-padX, -padY, padX, padY);
+    }
+    fitInView(sr, Qt::KeepAspectRatio);
 }
 
 void DeliveryMapView::highlightPaths(const vector<vector<int>> &paths,
@@ -471,5 +494,12 @@ void DeliveryMapView::drawVisualizationFrame(const vector<Node> &nodes,
 void DeliveryMapView::resizeEvent(QResizeEvent *event)
 {
     QGraphicsView::resizeEvent(event);
-    fitInView(scene()->sceneRect(), Qt::KeepAspectRatio);
+    QRectF sr = scene()->sceneRect();
+    if (applyScalePadding_ && !sr.isEmpty())
+    {
+        double padX = sr.width() * 0.044;
+        double padY = sr.height() * 0.044;
+        sr.adjust(-padX, -padY, padX, padY);
+    }
+    fitInView(sr, Qt::KeepAspectRatio);
 }

@@ -171,12 +171,12 @@ DeliveryPlannerWindow::DeliveryPlannerWindow(QWidget *parent) : QMainWindow(pare
     connect(visualizeCheck, &QCheckBox::toggled, this, &DeliveryPlannerWindow::onVisualizeToggled);
     leftLayout->addWidget(visualizeCheck);
 
-    edgeWeightsCheck = new QCheckBox("Show Edge Weights");
-    edgeWeightsCheck->setChecked(true);
-    edgeWeightsCheck->setStyleSheet("font-size: 12px; color: #CBD5E1;");
-    connect(edgeWeightsCheck, &QCheckBox::toggled,
-            this, &DeliveryPlannerWindow::onEdgeWeightsToggled);
-    leftLayout->addWidget(edgeWeightsCheck);
+    showIntermediateCheck = new QCheckBox("Show Intermediate Locations");
+    showIntermediateCheck->setChecked(true);
+    showIntermediateCheck->setStyleSheet("font-size: 12px; color: #CBD5E1;");
+    connect(showIntermediateCheck, &QCheckBox::toggled,
+            this, &DeliveryPlannerWindow::onShowIntermediateToggled);
+    leftLayout->addWidget(showIntermediateCheck);
 
     leftLayout->addSpacing(8);
 
@@ -203,6 +203,8 @@ DeliveryPlannerWindow::DeliveryPlannerWindow(QWidget *parent) : QMainWindow(pare
 
     mapView = new DeliveryMapView;
     mapView->setEdgeLabelsVisible(false);
+    mapView->setApplyScalePadding(true);
+    mapView->setShowIntermediateNodes(true);
 
     leftTabs = new QTabWidget;
     leftTabs->setStyleSheet(
@@ -599,9 +601,9 @@ void DeliveryPlannerWindow::onSelectAllToggled(bool checked)
         cb->setChecked(checked);
 }
 
-void DeliveryPlannerWindow::onEdgeWeightsToggled(bool checked)
+void DeliveryPlannerWindow::onShowIntermediateToggled(bool checked)
 {
-    mapView->setEdgeLabelsVisible(checked);
+    mapView->setShowIntermediateNodes(checked);
     refreshOptimizeMap();
 }
 

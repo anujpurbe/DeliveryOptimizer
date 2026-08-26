@@ -39,7 +39,7 @@ private slots:
     void advanceVisualizationStep();
     void onRouteClicked(int routeIndex);
     void onSelectAllToggled(bool checked);
-    void onEdgeWeightsToggled(bool checked);
+    void onShowIntermediateToggled(bool checked);
     void onSortChanged(int index);
     void onPrevPage();
     void onNextPage();
@@ -72,7 +72,7 @@ private:
     QPushButton *optimizeBtn;
     QPushButton *resetBtn;
     QCheckBox *visualizeCheck;
-    QCheckBox *edgeWeightsCheck;
+    QCheckBox *showIntermediateCheck;
 
     // UI - Playback controls (Results tab)
     QPushButton *playBtn;
