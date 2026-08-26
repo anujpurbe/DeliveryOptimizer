@@ -52,6 +52,7 @@ private:
     QColor nodeColor(NodeType type);
     void drawRoadsAndNodes(const std::vector<Node> &nodes,
                            const std::vector<std::vector<Edge>> &graph);
+    void drawInMapLegend();
 
     bool showEdgeLabels_ = true;
     std::set<int> selectedIds_;

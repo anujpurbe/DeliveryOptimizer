@@ -181,6 +181,7 @@ void DeliveryMapView::drawBaseGraph(const vector<Node> &nodes,
 {
     clearAll();
     drawRoadsAndNodes(nodes, graph);
+    drawInMapLegend();
     fitInView(scene()->sceneRect(), Qt::KeepAspectRatio);
 }
 
@@ -230,6 +231,49 @@ void DeliveryMapView::highlightPaths(const vector<vector<int>> &paths,
             }
         }
     }
+}
+
+void DeliveryMapView::drawInMapLegend()
+{
+    double baseY = 560;
+    double baseX = 20;
+
+    // Legend background
+    QPainterPath bg;
+    bg.addRoundedRect(baseX - 5, baseY - 5, 580, 28, 4, 4);
+    auto *bgItem = scene()->addPath(bg, QPen(Qt::NoPen), QBrush(Theme::legendPanel()));
+    bgItem->setZValue(0.5);
+
+    auto addLegendItem = [&](double &x, const QString &label, const QColor &color, bool isLine)
+    {
+        if (isLine)
+        {
+            scene()->addLine(x, baseY + 8, x + 18, baseY + 8,
+                             QPen(color, 3, Qt::SolidLine, Qt::RoundCap));
+        }
+        else
+        {
+            scene()->addEllipse(x, baseY + 2, 12, 12,
+                                QPen(color, 2), QBrush(color));
+        }
+        auto *t = new QGraphicsSimpleTextItem(label);
+        QFont f("Arial");
+        f.setPixelSize(10);
+        f.setBold(true);
+        t->setFont(f);
+        t->setBrush(QColor(0xCBD5E1));
+        t->setPos(x + (isLine ? 22 : 16), baseY + 3);
+        t->setZValue(1.0);
+        scene()->addItem(t);
+        x += (isLine ? 90 : 85);
+    };
+
+    double x = baseX + 5;
+    addLegendItem(x, "Current", Theme::nodeCurrent(), false);
+    addLegendItem(x, "Checking", Theme::nodeChecking(), false);
+    addLegendItem(x, "Visited", Theme::nodeVisitedRing(), false);
+    addLegendItem(x, "Relaxed", Theme::edgeRelaxed(), true);
+    addLegendItem(x, "Final Route", Theme::edgeFinal(), true);
 }
 
 void DeliveryMapView::drawVisualizationFrame(const vector<Node> &nodes,

@@ -30,6 +30,7 @@ private slots:
     void optimizeRoutes();
     void onVisualizeToggled(bool checked);
     void onSelectionToggled(bool checked);
+    void onResetAll();
     void onPlay();
     void onPause();
     void onNextStep();
@@ -37,6 +38,11 @@ private slots:
     void onSpeedChanged(int index);
     void advanceVisualizationStep();
     void onRouteClicked(int routeIndex);
+    void onSelectAllToggled(bool checked);
+    void onEdgeWeightsToggled(bool checked);
+    void onSortChanged(int index);
+    void onPrevPage();
+    void onNextPage();
 
 private:
     void initializeNodes();
@@ -51,6 +57,10 @@ private:
     QString buildDSAInsights();
     QString buildDataDisclosure();
     QWidget *buildLegendWidget();
+    QWidget *buildSummaryCardsWidget();
+    void refreshSummaryCards();
+    void refreshResultsPage();
+    void updatePageButtons();
 
     // UI - Tabs
     QTabWidget *leftTabs;
@@ -58,8 +68,11 @@ private:
     // UI - Config panel
     QLabel *warehouseLabel;
     QVector<QCheckBox *> deliveryCheckboxes;
+    QCheckBox *selectAllCheck;
     QPushButton *optimizeBtn;
+    QPushButton *resetBtn;
     QCheckBox *visualizeCheck;
+    QCheckBox *edgeWeightsCheck;
 
     // UI - Playback controls (Results tab)
     QPushButton *playBtn;
@@ -82,6 +95,21 @@ private:
     QWidget *legendBar;            // legend strip below the graph
     QTextEdit *routeDetails;
 
+    // UI - Summary cards (Results tab)
+    QWidget *summaryCardsWidget;
+    QLabel *summaryRoutesValue;
+    QLabel *summaryFastestValue;
+    QLabel *summaryTotalDistValue;
+    QLabel *summaryTotalTimeValue;
+
+    // UI - Route details pagination
+    QComboBox *sortCombo;
+    QPushButton *prevPageBtn;
+    QPushButton *nextPageBtn;
+    QLabel *pageLabel;
+    int currentPage;
+    int routesPerPage;
+
     // UI - Learn tab (single continuous document)
     QTextBrowser *learnContent;
 
@@ -103,6 +131,10 @@ private:
     // Actual algorithm outputs from the latest optimization run
     std::vector<double> lastMinTravelTimes;
     std::vector<int> lastSelectedIds;
+
+    // Sorted results for pagination
+    std::vector<DeliveryResult> sortedResults;
+    int sortByIndex;  // 0=fastest first, 1=slowest first, 2=alphabetical
 
     int getSpeedMs() const;
 };

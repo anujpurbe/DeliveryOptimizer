@@ -16,3 +16,7 @@ qrc_*
 # OS noise
 .DS_Store
 Thumbs.db
+
+# Compiled binary
+DeliveryOptimizer
+release/

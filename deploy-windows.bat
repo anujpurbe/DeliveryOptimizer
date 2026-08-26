@@ -141,8 +141,7 @@ echo.
 REM ── 8. Deploy Qt dependencies ──
 
 echo [6/7] Deploying Qt dependencies with windeployqt...
-"%WINDEPLOYQT%" --release --no-translations --no-angle-sw-rasterizer ^
-    --no-pch --no-system-d3d-compiler release\DeliveryOptimizer.exe
+"%WINDEPLOYQT%" --release --no-translations --no-system-d3d-compiler release\DeliveryOptimizer.exe
 if errorlevel 1 (
     echo ERROR: windeployqt failed.
     pause
