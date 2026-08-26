@@ -272,6 +272,21 @@ make
 ./DeliveryOptimizer
 ```
 
+### Linux Users
+
+This project is built and tested on Windows. To run on Linux, use one of the following:
+
+- **VirtualBox:** Install Windows in a VirtualBox VM, then follow the Windows deployment instructions in `DEPLOY-WINDOWS.md`.
+- **Docker:** Use a Windows container or Wine-based image to run the compiled executable.
+
+---
+
+## License
+
+This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) file for details.
+
+**Copyright © 2026 Anuj Purbe.** All rights reserved.
+
 ---
 
 ## Simulation Disclaimer
